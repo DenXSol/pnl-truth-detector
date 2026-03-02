@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PnL Truth Detector | Crypto Trading Verification</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00ff88;
+            --secondary: #ff0055;
+            --bg-dark: #0a0e1a;
+            --bg-card: #141824;
+            --text: #e4e4e7;
+            --text-dim: #71717a;
+            --border: #27272a;
+            --warning: #fbbf24;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-dark);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(255, 0, 85, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            animation: fadeIn 0.6s ease-out;
+            animation-fill-mode: both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card:nth-child(2) { animation-delay: 0.1s; }
+        .card:nth-child(3) { animation-delay: 0.2s; }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--primary), #00cc6f);
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-dark);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: var(--text-dim);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        #results {
+            display: none;
+        }
+
+        .result-section {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+
+        .result-section h3 {
+            font-family: 'Syne', sans-serif;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .result-section h3::before {
+            content: attr(data-number);
+            font-size: 1rem;
+            opacity: 0.6;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: var(--text-dim);
+        }
+
+        .metric-value {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .metric-value.positive {
+            color: var(--primary);
+        }
+
+        .metric-value.negative {
+            color: var(--secondary);
+        }
+
+        .metric-value.warning {
+            color: var(--warning);
+        }
+
+        .verdict {
+            text-align: center;
+            padding: 2rem;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 2rem;
+            animation: pulse 0.6s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .verdict.real {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .verdict.fake {
+            background: rgba(255, 0, 85, 0.1);
+            border: 2px solid var(--secondary);
+            color: var(--secondary);
+        }
+
+        .verdict.risky {
+            background: rgba(251, 191, 36, 0.1);
+            border: 2px solid var(--warning);
+            color: var(--warning);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .risk-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .risk-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease-out, background 0.3s;
+        }
+
+        .analysis-text {
+            color: var(--text-dim);
+            line-height: 1.8;
+            margin-top: 0.5rem;
+        }
+
+        .highlight {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-dim);
+            font-size: 0.875rem;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+            transition: opacity 0.3s;
+            cursor: pointer;
+        }
+
+        footer a:hover {
+            opacity: 0.7;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .input-group {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PnL TRUTH</h1>
+            <p class="tagline">Expose fake crypto trading screenshots with AI-powered verification</p>
+        </header>
+
+        <div class="card">
+            <form id="pnlForm">
+                <div class="form-group">
+                    <label for="pair">Trading Pair</label>
+                    <input type="text" id="pair" placeholder="ETHUSDT Perp" value="ETHUSDT Perp">
+                </div>
+
+                <div class="input-group">
+                    <div class="form-group">
+                        <label for="side">Side</label>
+                        <select id="side">
+                            <option value="Long">Long</option>
+                            <option value="Short">Short</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="leverage">Leverage</label>
+                        <input type="number" id="leverage" placeholder="150" value="150" min="1" max="200">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <div class="form-group">
+                        <label for="entry">Entry Price</label>
+                        <input type="number" id="entry" placeholder="1883.86" value="1883.86" step="any">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mark">Mark Price</label>
+                        <input type="number" id="mark" placeholder="2014.73" value="2014.73" step="any">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pnl">Displayed PnL (%)</label>
+                    <input type="number" id="pnl" placeholder="1042.03" value="1042.03" step="any">
+                </div>
+
+                <button type="submit">
+                    <span>VERIFY WITH AI</span>
+                </button>
+            </form>
+        </div>
+
+        <div id="results" class="card">
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing PnL claim...</p>
+            </div>
+            <div id="analysisContent"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Built with Claude AI | Powered by Anthropic | <a onclick="resetForm()">New Analysis</a></p>
+    </footer>
+
+    <script>
+        console.log('Script loaded successfully');
+
+        // Main form submission handler
+        const form = document.getElementById('pnlForm');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            console.log('Form submitted');
+            handleSubmit();
+        });
+
+        function handleSubmit() {
+            console.log('handleSubmit called');
+            
+            // Get form values
+            const pair = document.getElementById('pair').value;
+            const side = document.getElementById('side').value;
+            const leverage = parseFloat(document.getElementById('leverage').value);
+            const entry = parseFloat(document.getElementById('entry').value);
+            const mark = parseFloat(document.getElementById('mark').value);
+            const displayedPnL = parseFloat(document.getElementById('pnl').value);
+
+            console.log('Values:', { pair, side, leverage, entry, mark, displayedPnL });
+
+            // Show loading
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            const analysisContent = document.getElementById('analysisContent');
+            
+            resultsDiv.style.display = 'block';
+            loadingDiv.style.display = 'block';
+            analysisContent.style.display = 'none';
+            analysisContent.innerHTML = '';
+            
+            // Scroll to results
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Run analysis after short delay
+            setTimeout(function() {
+                try {
+                    console.log('Starting analysis...');
+                    const analysis = analyzePnL(pair, side, leverage, entry, mark, displayedPnL);
+                    console.log('Analysis complete:', analysis);
+                    displayResults(analysis, { pair, side, leverage, entry, mark, displayedPnL });
+                    loadingDiv.style.display = 'none';
+                    analysisContent.style.display = 'block';
+                } catch (error) {
+                    console.error('Error during analysis:', error);
+                    loadingDiv.style.display = 'none';
+                    analysisContent.innerHTML = '<div class="result-section"><h3 style="color: var(--secondary);">Error</h3><p class="analysis-text">An error occurred: ' + error.message + '</p></div>';
+                    analysisContent.style.display = 'block';
+                }
+            }, 1000);
+        }
+
+        function analyzePnL(pair, side, leverage, entry, mark, displayedPnL) {
+            console.log('analyzePnL function called');
+            
+            // Calculate price movement
+            const priceChange = side === 'Long' ? mark - entry : entry - mark;
+            const pricePercentage = (priceChange / entry) * 100;
+            
+            // Calculate expected PnL with leverage
+            const leveragedReturn = pricePercentage * leverage;
+            
+            // Check if it matches displayed PnL
+            const variance = Math.abs(leveragedReturn - displayedPnL);
+            const matchesDisplayed = variance < 2;
+            
+            // Calculate liquidation price
+            const liquidationDistance = (100 / leverage);
+            let liquidationPrice;
+            if (side === 'Long') {
+                liquidationPrice = entry * (1 - liquidationDistance / 100);
+            } else {
+                liquidationPrice = entry * (1 + liquidationDistance / 100);
+            }
+            
+            // Determine risk level
+            let riskLevel;
+            if (leverage < 10) riskLevel = 'LOW';
+            else if (leverage < 25) riskLevel = 'MEDIUM';
+            else if (leverage < 50) riskLevel = 'HIGH';
+            else riskLevel = 'EXTREME';
+            
+            // Calculate survival probability
+            const dailyVolatility = getTypicalVolatility(pair);
+            const hourlyVolatility = dailyVolatility / Math.sqrt(24);
+            const survivalForOneHour = Math.max(0, 100 - (liquidationDistance / hourlyVolatility) * 100);
+            const survivalProbability = Math.max(5, Math.min(95, survivalForOneHour));
+            
+            // Determine if valid
+            const isReal = matchesDisplayed && !isNaN(leveragedReturn) && isFinite(leveragedReturn);
+            
+            // Generate verdict
+            let verdict;
+            if (!isReal) {
+                verdict = 'FAKE';
+            } else if (riskLevel === 'EXTREME' || leverage > 100) {
+                verdict = 'RISKY_BUT_REAL';
+            } else {
+                verdict = 'REAL';
+            }
+            
+            // Build explanation
+            let explanation = 'The price moved ' + pricePercentage.toFixed(2) + '% from entry to mark. ';
+            explanation += 'With ' + leverage + 'x leverage, this produces a ' + leveragedReturn.toFixed(2) + '% PnL. ';
+            if (matchesDisplayed) {
+                explanation += 'This closely matches the displayed ' + displayedPnL + '% (variance: ' + variance.toFixed(2) + '%).';
+            } else {
+                explanation += 'However, this does NOT match the displayed ' + displayedPnL + '% (variance: ' + variance.toFixed(2) + '%).';
+            }
+            
+            // Risk factors
+            const riskFactors = [];
+            if (leverage > 50) {
+                riskFactors.push('Extreme leverage (' + leverage + 'x) - liquidation at just ' + liquidationDistance.toFixed(2) + '% move');
+            }
+            if (leverage > 20 && leverage <= 50) {
+                riskFactors.push('Very high leverage - requires precise timing and tight stops');
+            }
+            if (Math.abs(pricePercentage) > 5) {
+                riskFactors.push('Large price movement (' + Math.abs(pricePercentage).toFixed(2) + '%) without pullback is statistically rare');
+            }
+            if (survivalProbability < 30) {
+                riskFactors.push('Low survival probability (' + survivalProbability.toFixed(1) + '%) at this leverage');
+            }
+            if (!matchesDisplayed) {
+                riskFactors.push('Displayed PnL doesn\'t match mathematical calculation - possible manipulation');
+            }
+            if (riskFactors.length === 0) {
+                riskFactors.push('Lower leverage provides better risk management');
+            }
+            
+            // Margin scenarios
+            const marginScenarios = [
+                { margin: 100, profit: Math.round(100 * displayedPnL / 100) },
+                { margin: 1000, profit: Math.round(1000 * displayedPnL / 100) },
+                { margin: 10000, profit: Math.round(10000 * displayedPnL / 100) }
+            ];
+            
+            // Final verdict
+            let finalVerdict = '';
+            if (verdict === 'FAKE') {
+                finalVerdict = 'This PnL claim is mathematically INVALID. The displayed ' + displayedPnL + '% doesn\'t match the calculated ' + leveragedReturn.toFixed(2) + '% return. This is likely a manipulated screenshot or incorrect data.';
+            } else if (verdict === 'RISKY_BUT_REAL') {
+                finalVerdict = 'This PnL is mathematically VALID but represents an EXTREMELY RISKY trade. At ' + leverage + 'x leverage with a ' + Math.abs(pricePercentage).toFixed(2) + '% price move, this trader was ' + liquidationDistance.toFixed(2) + '% away from liquidation. While possible, such trades are often cherry-picked wins that don\'t show the losses. Survival probability: ' + survivalProbability.toFixed(1) + '%.';
+            } else {
+                finalVerdict = 'This PnL claim is mathematically VALID. The numbers check out: ' + Math.abs(pricePercentage).toFixed(2) + '% price movement × ' + leverage + 'x leverage = ' + leveragedReturn.toFixed(2) + '% return. However, with ' + leverage + 'x leverage, this trade carried significant risk with liquidation at ' + liquidationDistance.toFixed(2) + '% move against the position.';
+            }
+            
+            return {
+                priceMove: {
+                    absolute: priceChange,
+                    percentage: pricePercentage
+                },
+                leveragedReturn: leveragedReturn,
+                matchesDisplayed: matchesDisplayed,
+                variance: variance,
+                liquidationPrice: liquidationPrice,
+                liquidationDistance: liquidationDistance,
+                survivalProbability: survivalProbability,
+                riskLevel: riskLevel,
+                isReal: isReal,
+                verdict: verdict,
+                explanation: explanation,
+                riskFactors: riskFactors,
+                marginScenarios: marginScenarios,
+                finalVerdict: finalVerdict
+            };
+        }
+        
+        function getTypicalVolatility(pair) {
+            const volatilityMap = {
+                'BTC': 3,
+                'ETH': 4,
+                'XRP': 5,
+                'SOL': 6,
+                'DOGE': 7,
+                'ADA': 5,
+                'LINK': 5,
+                'MATIC': 6,
+                'DOT': 5,
+                'AVAX': 6
+            };
+            
+            const upperPair = pair.toUpperCase();
+            for (const coin in volatilityMap) {
+                if (upperPair.indexOf(coin) !== -1) {
+                    return volatilityMap[coin];
+                }
+            }
+            
+            return 5;
+        }
+
+        function displayResults(analysis, input) {
+            console.log('displayResults called');
+            const analysisContent = document.getElementById('analysisContent');
+            
+            const verdictClass = analysis.verdict === 'REAL' ? 'real' : 
+                                 analysis.verdict === 'FAKE' ? 'fake' : 'risky';
+
+            const riskColor = analysis.riskLevel === 'LOW' ? 'var(--primary)' :
+                             analysis.riskLevel === 'MEDIUM' ? 'var(--warning)' :
+                             analysis.riskLevel === 'HIGH' ? '#ff6b35' :
+                             'var(--secondary)';
+
+            const riskPercentage = analysis.riskLevel === 'LOW' ? 25 :
+                                   analysis.riskLevel === 'MEDIUM' ? 50 :
+                                   analysis.riskLevel === 'HIGH' ? 75 : 100;
+
+            let html = '<div class="result-section">';
+            html += '<h3 data-number="1️⃣">Price Movement Analysis</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Absolute Change</span>';
+            html += '<span class="metric-value">' + (analysis.priceMove.absolute > 0 ? '+' : '') + analysis.priceMove.absolute.toFixed(4) + '</span>';
+            html += '</div>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Percentage Move</span>';
+            html += '<span class="metric-value ' + (analysis.priceMove.percentage > 0 ? 'positive' : 'negative') + '">';
+            html += (analysis.priceMove.percentage > 0 ? '+' : '') + analysis.priceMove.percentage.toFixed(2) + '%';
+            html += '</span>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="2️⃣">Leverage Applied</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Expected PnL (' + input.leverage + 'x)</span>';
+            html += '<span class="metric-value ' + (analysis.leveragedReturn > 0 ? 'positive' : 'negative') + '">';
+            html += (analysis.leveragedReturn > 0 ? '+' : '') + analysis.leveragedReturn.toFixed(2) + '%';
+            html += '</span>';
+            html += '</div>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Displayed PnL</span>';
+            html += '<span class="metric-value">' + (input.displayedPnL > 0 ? '+' : '') + input.displayedPnL + '%</span>';
+            html += '</div>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Variance</span>';
+            html += '<span class="metric-value ' + (Math.abs(analysis.variance) < 1 ? 'positive' : 'warning') + '">';
+            html += Math.abs(analysis.variance).toFixed(2) + '%';
+            html += '</span>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="3️⃣">Mathematical Verification</h3>';
+            html += '<p class="analysis-text">' + analysis.explanation + '</p>';
+            html += '<div class="metric" style="margin-top: 1rem;">';
+            html += '<span class="metric-label">Calculation Matches</span>';
+            html += '<span class="metric-value ' + (analysis.matchesDisplayed ? 'positive' : 'negative') + '">';
+            html += (analysis.matchesDisplayed ? '✅ YES' : '❌ NO');
+            html += '</span>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="4️⃣">Reality Check</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Is it Real?</span>';
+            html += '<span class="metric-value ' + (analysis.isReal ? 'positive' : 'negative') + '">';
+            html += (analysis.isReal ? '✅ Mathematically Valid' : '❌ Mathematically Impossible');
+            html += '</span>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="5️⃣">Risk Context</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Risk Level</span>';
+            html += '<span class="metric-value" style="color: ' + riskColor + ';">';
+            html += analysis.riskLevel;
+            html += '</span>';
+            html += '</div>';
+            html += '<div class="risk-bar">';
+            html += '<div class="risk-fill" style="width: ' + riskPercentage + '%; background: ' + riskColor + ';"></div>';
+            html += '</div>';
+            html += '<div style="margin-top: 1.5rem;">';
+            for (let i = 0; i < analysis.riskFactors.length; i++) {
+                html += '<div class="metric">';
+                html += '<span class="metric-label">⚠️</span>';
+                html += '<span class="analysis-text">' + analysis.riskFactors[i] + '</span>';
+                html += '</div>';
+            }
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="6️⃣">Liquidation Analysis</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Estimated Liquidation Price</span>';
+            html += '<span class="metric-value warning">' + analysis.liquidationPrice.toFixed(4) + '</span>';
+            html += '</div>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Distance from Entry</span>';
+            html += '<span class="metric-value">' + analysis.liquidationDistance.toFixed(2) + '%</span>';
+            html += '</div>';
+            html += '<p class="analysis-text" style="margin-top: 1rem;">';
+            html += 'At <span class="highlight">' + input.leverage + 'x</span> leverage, a move of just ';
+            html += '<span class="highlight">' + Math.abs(analysis.liquidationDistance).toFixed(2) + '%</span> ';
+            html += 'against this position would trigger liquidation.';
+            html += '</p>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="7️⃣">Survival Probability</h3>';
+            html += '<div class="metric">';
+            html += '<span class="metric-label">Probability of Surviving ' + input.leverage + 'x on ' + input.pair + '</span>';
+            html += '<span class="metric-value ' + (analysis.survivalProbability > 70 ? 'positive' : analysis.survivalProbability > 30 ? 'warning' : 'negative') + '">';
+            html += analysis.survivalProbability.toFixed(1) + '%';
+            html += '</span>';
+            html += '</div>';
+            html += '<div class="risk-bar">';
+            const survivalColor = analysis.survivalProbability > 70 ? 'var(--primary)' :
+                                  analysis.survivalProbability > 30 ? 'var(--warning)' : 'var(--secondary)';
+            html += '<div class="risk-fill" style="width: ' + analysis.survivalProbability + '%; background: ' + survivalColor + ';"></div>';
+            html += '</div>';
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="8️⃣">Example Margin Scenarios</h3>';
+            html += '<p class="analysis-text" style="margin-bottom: 1rem;">';
+            html += 'Since PnL% represents return on margin, here\'s what this trade would yield with different margin amounts:';
+            html += '</p>';
+            for (let i = 0; i < analysis.marginScenarios.length; i++) {
+                const scenario = analysis.marginScenarios[i];
+                html += '<div class="metric">';
+                html += '<span class="metric-label">$' + scenario.margin.toLocaleString() + ' Margin</span>';
+                html += '<span class="metric-value positive">$' + scenario.profit.toLocaleString() + ' Profit</span>';
+                html += '</div>';
+            }
+            html += '</div>';
+
+            html += '<div class="result-section">';
+            html += '<h3 data-number="9️⃣">Final Verdict</h3>';
+            html += '<p class="analysis-text">' + analysis.finalVerdict + '</p>';
+            html += '</div>';
+
+            html += '<div class="verdict ' + verdictClass + '">';
+            html += (analysis.verdict === 'REAL' ? '✅ MATHEMATICALLY VALID' :
+                     analysis.verdict === 'FAKE' ? '❌ LIKELY FAKE' :
+                     '⚠️ REAL BUT EXTREMELY RISKY');
+            html += '</div>';
+
+            analysisContent.innerHTML = html;
+        }
+
+        function resetForm() {
+            document.getElementById('pnlForm').reset();
+            document.getElementById('results').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        console.log('All functions loaded successfully');
+    </script>
+</body>
+</html>
